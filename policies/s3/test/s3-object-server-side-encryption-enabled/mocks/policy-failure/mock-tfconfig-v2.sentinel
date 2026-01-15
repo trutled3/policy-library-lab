@@ -1,0 +1,184 @@
+import "strings"
+
+providers = {
+	"aws": {
+		"alias": "",
+		"config": {
+			"region": {
+				"references": [
+					"var.aws_region",
+				],
+			},
+		},
+		"full_name":           "registry.terraform.io/hashicorp/aws",
+		"module_address":      "",
+		"name":                "aws",
+		"provider_config_key": "aws",
+		"version_constraint":  "~> 5.0",
+	},
+}
+
+resources = {
+	"aws_s3_bucket.this": {
+		"address": "aws_s3_bucket.this",
+		"config": {
+			"bucket": {
+				"references": [
+					"var.bucket_name",
+				],
+			},
+			"tags": {
+				"references": [
+					"var.tags",
+				],
+			},
+		},
+		"count":               {},
+		"depends_on":          [],
+		"for_each":            {},
+		"mode":                "managed",
+		"module_address":      "",
+		"name":                "this",
+		"provider_config_key": "aws",
+		"provisioners":        [],
+		"type":                "aws_s3_bucket",
+	},
+		"aws_s3_bucket.foobar": {
+		"address": "aws_s3_bucket.foobar",
+		"config": {
+			"bucket": {
+				"references": [
+					"var.bucket_name",
+				],
+			},
+			"tags": {
+				"references": [
+					"var.tags",
+				],
+			},
+		},
+		"count":               {},
+		"depends_on":          [],
+		"for_each":            {},
+		"mode":                "managed",
+		"module_address":      "",
+		"name":                "foobar",
+		"provider_config_key": "aws",
+		"provisioners":        [],
+		"type":                "aws_s3_bucket",
+	},
+}
+
+provisioners = {}
+
+variables = {
+	"aws_region": {
+		"default":        "us-east-1",
+		"description":    "The AWS region where the S3 bucket will be created",
+		"module_address": "",
+		"name":           "aws_region",
+	},
+	"bucket_name": {
+		"default":        null,
+		"description":    "The name of the S3 bucket",
+		"module_address": "",
+		"name":           "bucket_name",
+	},
+	"kms_master_key_id": {
+		"default":        null,
+		"description":    "The AWS KMS key identifier (key ID, key ARN, alias name, or alias ARN) for SSE-KMS encryption. Only required if sse_algorithm is aws:kms",
+		"module_address": "",
+		"name":           "kms_master_key_id",
+	},
+	"sse_algorithm": {
+		"default":        "AES256",
+		"description":    "The server-side encryption algorithm to use (AES256 or aws:kms)",
+		"module_address": "",
+		"name":           "sse_algorithm",
+	},
+	"tags": {
+		"default":        {},
+		"description":    "A map of tags to assign to the S3 bucket",
+		"module_address": "",
+		"name":           "tags",
+	},
+}
+
+outputs = {
+	"bucket_arn": {
+		"depends_on":     [],
+		"description":    "The ARN of the S3 bucket",
+		"module_address": "",
+		"name":           "bucket_arn",
+		"sensitive":      false,
+		"value": {
+			"references": [
+				"aws_s3_bucket.this.arn",
+				"aws_s3_bucket.this",
+			],
+		},
+	},
+	"bucket_domain_name": {
+		"depends_on":     [],
+		"description":    "The bucket domain name",
+		"module_address": "",
+		"name":           "bucket_domain_name",
+		"sensitive":      false,
+		"value": {
+			"references": [
+				"aws_s3_bucket.this.bucket_domain_name",
+				"aws_s3_bucket.this",
+			],
+		},
+	},
+	"bucket_id": {
+		"depends_on":     [],
+		"description":    "The ID of the S3 bucket",
+		"module_address": "",
+		"name":           "bucket_id",
+		"sensitive":      false,
+		"value": {
+			"references": [
+				"aws_s3_bucket.this.id",
+				"aws_s3_bucket.this",
+			],
+		},
+	},
+	"bucket_regional_domain_name": {
+		"depends_on":     [],
+		"description":    "The bucket region-specific domain name",
+		"module_address": "",
+		"name":           "bucket_regional_domain_name",
+		"sensitive":      false,
+		"value": {
+			"references": [
+				"aws_s3_bucket.this.bucket_regional_domain_name",
+				"aws_s3_bucket.this",
+			],
+		},
+	},
+	"encryption_configuration": {
+		"depends_on":     [],
+		"description":    "The server-side encryption configuration of the bucket",
+		"module_address": "",
+		"name":           "encryption_configuration",
+		"sensitive":      false,
+		"value": {
+			"references": [
+				"var.sse_algorithm",
+				"var.kms_master_key_id",
+			],
+		},
+	},
+}
+
+module_calls = {}
+
+strip_index = func(addr) {
+	s = strings.split(addr, ".")
+	for s as i, v {
+		s[i] = strings.split(v, "[")[0]
+	}
+
+	return strings.join(s, ".")
+}

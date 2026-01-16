@@ -1,3 +1,11 @@
+fmt:
+	@echo "Formatting sentinel..."
+	sentinel fmt $(find . -name "*.sentinel" -type f)
+	@echo "Formatting terraform..."
+	terraform fmt -recursive .
+	@echo "Done."
+.PHONY: fmt
+
 generate-policy:
 ifeq ($(strip $(name)),)
 	@echo flag needs an argument: name
@@ -7,12 +15,10 @@ else ifeq ($(strip $(service)),)
 	@echo Usage: make generate-policy name=test-policy service=s3
 else
 	@mkdir -p policies/$(service)
-	@mkdir -p docs/policies
 	@cp policies/example/policy.sentinel policies/$(service)/$(service)-$(name).sentinel
 	@mkdir -p policies/$(service)/test
 	@mkdir -p policies/$(service)/test/$(service)-$(name)
 	@cp -r policies/example/test/* policies/$(service)/test/$(service)-$(name)
-	@touch docs/policies/$(service)-$(name).md
 	@echo Policy written to policies/$(service)/$(service)-$(name).sentinel
 	@echo Done.
 endif

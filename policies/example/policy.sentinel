@@ -1,0 +1,35 @@
+# I am a comment that will become that description for the policy within HCP Terraform.
+
+# Imports
+import "tfplan/v2" as plan
+import "tfresources" as tf
+import "report" as report
+
+# Constants
+const = {
+	"policy_name": "example-service-config-enabled",
+	"message":     "Attribute 'foobar' must be set to true for 'example' resources. Refer to https://documentation.com/example for more details.",
+}
+
+# Variables
+resources = tf.plan(tfplan.planned_values.resources).type("provider_example").resources
+violating_resources = {}
+
+# Violations
+violations = filter resources as _, rc {
+    rc.config.foobar is not true
+    violating_resources[rc.address] = report.violation({
+        "severity": "<High|Medium|Low|Other>",
+        "message":  const.message,
+        "remediation": "Set 'foobar' to true.",
+        # Optionally add custom fields to the violation
+        # "custom": {
+        #     "approver": "Security Team",
+        # },
+    })
+}
+
+main = rule {
+    report.display(violating_resources, const.policy_name)
+}
+

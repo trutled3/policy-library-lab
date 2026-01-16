@@ -43,7 +43,7 @@ resources = {
 		"provisioners":        [],
 		"type":                "aws_s3_bucket",
 	},
-		"aws_s3_bucket.foobar": {
+	"aws_s3_bucket.foobar": {
 		"address": "aws_s3_bucket.foobar",
 		"config": {
 			"bucket": {

@@ -1,26 +1,20 @@
 # This policy ensures all S3 buckets have server-side encryption enabled.
 
-import "tfconfig/v2" as config
+import "strings"
+
 import "tfresources" as tf
 import "collection/maps" as maps
 import "collection" as collection
 import "report" as reporter
-import "strings"
 
 config_resources = tf.config(config.resources)
 s3_encryption_configs = config_resources.type("aws_s3_bucket_server_side_encryption_configuration").resources
 s3_bucket_configs = config_resources.type("aws_s3_bucket").resources
 
-# print(s3_encryption_configs)
-
-# s3_buckets = planned_resources.type("aws_s3_bucket").resources
-# s3_encryption_configs = planned_resources.type("aws_s3_bucket_server_side_encryption_configuration").resources
-
-
 is_encryption_enabled = func(res) {
-    return collection.find(res.values.server_side_encryption_configuration, func(config) {
-        return config.rule is not null
-    }) is defined
+	return collection.find(res.values.server_side_encryption_configuration, func(config) {
+		return config.rule is not null
+	}) is defined
 }
 
 # Removes module address prefix from a resource
@@ -39,30 +33,29 @@ resource_address_without_module_address = func(res) {
 
 # Find all bucket names that have an explicit encryption configuration resource.
 encrypted_bucket_names = map s3_encryption_configs as _, res {
-    res.config.bucket.references[1]
+	res.config.bucket.references[1]
 }
 
 missing_inline_encryption_buckets = filter s3_bucket_configs as _, res {
-    res.config.server_side_encryption_configuration is not defined
+	res.config.server_side_encryption_configuration is not defined
 }
 
 violations = filter s3_bucket_configs as _, res {
-    resource_address_without_module_address(res) not in encrypted_bucket_names
+	resource_address_without_module_address(res) not in encrypted_bucket_names
 }
 
 violating_resources = {}
 for violations as violation, rc {
-    violating_resources[rc.address] = reporter.violation({
-        "severity":    "High",
-        "message":     "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.",
-        "remediation": "Disable 'associate_public_ip_address'.",
-        "custom": {
-            "network_zone": "internal-only",
-            "approver":     "network-team", # Required comma
-        }, # Required comma
-    }) # This closing paren is fine
+	violating_resources[rc.address] = reporter.violation({
+		"severity":    "High",
+		"message":     "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.",
+		"remediation": "Disable 'associate_public_ip_address'.",
+		"custom": {
+			"approver": "Security Team",
+		},
+	})
 }
 
 main = rule {
-    reporter.display(violating_resources, "AMI Compliance Policy")
+	reporter.display(violating_resources, "AMI Compliance Policy")
 }

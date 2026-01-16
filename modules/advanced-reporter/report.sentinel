@@ -114,6 +114,7 @@ display = func(violations, policy_name) {
 	# 2. Violations
 	for violations as address, details {
 		severity_upper = strings.to_upper(details.severity)
+        print(reset + generate_boundary("-", table_width))
 		print(color("❌ " + address, yellow))
 
 		print(form_row(
@@ -142,8 +143,6 @@ display = func(violations, policy_name) {
 			base_doc_url + strings.replace(strings.split(address, ".")[0], "_", "-"),
 			details_starting_index,
 		))
-
-		print(generate_boundary("-", table_width))
 	}
 
 	return false

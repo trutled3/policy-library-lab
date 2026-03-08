@@ -1,0 +1,75 @@
+# This policy ensures all S3 buckets have server-side encryption enabled.
+# It is a demo of using the simplifed-reporting module found in modules/simplified-reporter/report.sentinel
+
+import "strings"
+
+import "tfconfig/v2" as config
+import "tfresources" as tf
+import "collection/maps" as maps
+import "collection" as collection
+import "report" as reporter
+
+const = {
+	"policy_name":       "s3-object-server-side-encryption-enabled",
+	"description":       "This policy ensures that all s3 bucket resources have server side encryption enabled.",
+	"remediation_steps": "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries, but also the leap into electronic typesetting, remaining essentially unchanged. It was popularised in the 1960s with the release of Letraset sheets containing Lorem Ipsum passages, and more recently with desktop publishing software like Aldus PageMaker including versions of Lorem Ipsum.",
+}
+
+config_resources = tf.config(config.resources)
+s3_encryption_configs = config_resources.type("aws_s3_bucket_server_side_encryption_configuration").resources
+s3_bucket_configs = config_resources.type("aws_s3_bucket").resources
+
+is_encryption_enabled = func(res) {
+	return collection.find(res.values.server_side_encryption_configuration, func(config) {
+		return config.rule is not null
+	}) is defined
+}
+
+# Removes module address prefix from a resource
+# and returns back the localized address for a module.
+resource_address_without_module_address = func(res) {
+	resource_addr = res["address"]
+
+	# Check for root module
+	if not strings.has_prefix(resource_addr, "module.") {
+		return resource_addr
+	}
+
+	module_addr_prefix = res["module_address"] + "."
+	return strings.trim_prefix(resource_addr, module_addr_prefix)
+}
+
+# Find all bucket names that have an explicit encryption configuration resource.
+encrypted_bucket_names = map s3_encryption_configs as _, res {
+	res.config.bucket.references[1]
+}
+
+missing_inline_encryption_buckets = filter s3_bucket_configs as _, res {
+	res.config.server_side_encryption_configuration is not defined
+}
+
+violations = filter s3_bucket_configs as _, res {
+	resource_address_without_module_address(res) not in encrypted_bucket_names
+}
+
+violating_resources = {}
+
+summary = {
+	"policy_name": const.policy_name,
+	"description": const.description,
+	"violations": map violations as _, v {
+		{
+			"address":             v.address,
+			"module_address":      v.module_address,
+			"mode":                v.mode,
+			"provider_config_key": v.provider_config_key,
+			"remediation_steps":   const.remediation_steps,
+		}
+	},
+}
+
+print(reporter.display(summary))
+
+main = rule {
+	violations is empty
+}

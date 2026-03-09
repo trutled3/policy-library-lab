@@ -1,0 +1,234 @@
+# modules/reporter/reporter.sentinel
+import "strings"
+import "types"
+
+base_doc_url = "https://docs.corp.com/standards/"
+
+green = "\033[32m"
+red = "\033[31m"
+blue = "\033[34m"
+yellow = "\033[33m"
+reset = "\033[0m"
+new_line = "\n"
+tab = "  " // using two space for tab
+
+table_width = 70
+
+color = func(text, color_code) {
+	return color_code + text + reset
+}
+
+# Helper to pad strings to a consistent length based on the longest label
+# plus one space for separation
+pad_label = func(label, width) {
+	label_str = string(label)
+	padding_needed = width - length(label_str)
+
+	spaces = " "
+	for range(padding_needed) as _ {
+		spaces = spaces + " "
+	}
+
+	return label_str + spaces
+}
+
+# Helper function to generate a boundary line based on terminal size
+generate_boundary = func(character, size) {
+	boundary = ""
+	for range(size) as _ {
+		boundary = boundary + string(character)
+	}
+
+	return boundary
+}
+
+# Helper to format row with appropriate word wrapping and padding
+form_row = func(violation_key, violation_details, details_starting_index) {
+	words = strings.split(string(violation_details), " ")
+	lines = []
+	current_line = ""
+
+	# Calculate available space for text
+	text_width = table_width - details_starting_index
+
+	for words as word {
+		# If adding the word exceeds width, push line and start new
+		if length(current_line) + length(word) + 1 > text_width {
+			append(lines, current_line)
+			current_line = word
+		} else {
+			if length(current_line) == 0 {
+				current_line = word
+			} else {
+				current_line = current_line + " " + word
+			}
+		}
+	}
+	append(lines, current_line)
+
+	# Create padding for wrapped lines
+	wrapped_padding = ""
+	for range(details_starting_index) as _ {
+		wrapped_padding = wrapped_padding + " "
+	}
+
+	# Format the output
+	formatted_line = ""
+	for lines as i, line {
+		if i == 0 {
+			formatted_line = tab + violation_key + line
+		} else {
+			formatted_line = formatted_line + "\n" + wrapped_padding + line
+		}
+	}
+	return formatted_line
+}
+
+
+validate_summary = func(summary) {
+
+	// Validate the base structure of the summary 
+	// summary = { "policy_base":"", "description":"", "violations":{} }
+	valid_name = keys(summary) contains "policy_name" and 
+				 types.type_of(summary["policy_name"]) is "string"
+
+	valid_description = keys(summary) contains "description" and 
+				 		types.type_of(summary["description"]) is "string"
+
+
+	valid_violations = keys(summary) contains "violations" and
+				 	   types.type_of(summary["violations"]) is "list"
+
+	if not valid_name {
+		print(red + "Invalid \"policy_name\" format of summary message.")
+	}
+
+	if not valid_description {
+		print(red + "Invalid \"description\" format of summary message.")
+	}
+
+	if not valid_violations {
+		print(red + "Invalid \"violations\" format of summary message.")
+	}
+
+	return valid_name and valid_description and valid_violations
+
+}
+
+# Corrected display function (no defaults in signature)
+display = func(summary) {
+
+	if not validate_summary(summary) {
+		return ""
+	}
+
+	generate_success_summary = func(summary) {
+		report = new_line
+		report += "✅ No resource violations found! ✅"
+		return report
+	}
+
+
+	# 1. Dynamic details_starting_index Calculation
+	max_label_len = 0
+	for summary.violations as field, labels {
+		for labels else {} as key, _ {
+			if length(key) + 1 > max_label_len {
+				max_label_len = length(key) + 1
+			} # +1 for colon
+		}
+	}
+
+	details_starting_index = max_label_len + 1
+
+
+	generate_failure_summary = func(summary) {
+
+		#print(color("❌ Found " + string(length(summary.violations)) + " resource violations\n", red))
+
+		#print(su)
+		violations_length = length(summary.violations)
+		report = new_line
+		report += color("❌ Found " + string(violations_length) + " resource violations\n", red)
+		report += new_line
+		report += color("Policy Name: " + summary.policy_name + new_line, red)
+		report += color("Description: " + summary.description + new_line, red)
+		report += new_line
+		report += color("Violating Resources:", red)
+		report += new_line
+
+		for summary.violations as violation {
+
+			for keys(violation) as key {
+				#report += color(tab + key + ": " + violation[key], red)
+				report += form_row(
+				 	color(pad_label(key + ": ", max_label_len), red),
+				 	violation[key],
+				 	details_starting_index,
+				)
+				report += new_line
+			}
+			#print(violation)
+
+			if violations_length > 1 {
+				report += color(tab + "---------------------------" + new_line, red)
+			}
+		}
+
+		# print(form_row(
+		# 	color(pad_label("Policy Name:", max_label_len), blue),
+		# 	violation,
+		# 	details_starting_index,
+		# ))
+		# 2. Violations
+		# for violations as address, resource {
+		# 	#for details as 
+		# 		#severity_upper = strings.to_upper(details.severity)
+		# 		#print(reset + generate_boundary("-", table_width))
+		# 		#print(color("❌ " + address, yellow))
+		# 		print(color("Resource Address: ", blue) + address)
+
+		# 		print(form_row(
+		# 			color(pad_label("Description:", max_label_len), blue),
+		# 			details.module_address,
+		# 			details_starting_index,
+		# 		))
+
+		# 		print(form_row(
+		# 			color(pad_label("Module Address:", max_label_len), blue),
+		# 			details.message,
+		# 			details_starting_index,
+		# 		))
+
+		# 		print(form_row(
+		# 			color(pad_label("Remediation:", max_label_len), blue),
+		# 			details.remediation,
+		# 			details_starting_index,
+		# 		))
+
+		# 		# for details.extra else {} as key, value {
+		# 		# 	pretty_key = strings.join(strings.split(key, "_"), " ") + ":"
+		# 		# 	print(form_row(
+		# 		# 		color(pad_label(pretty_key, max_label_len), blue),
+		# 		# 		string(value),
+		# 		# 		details_starting_index,
+		# 		# 	))
+		# 		# }
+
+		# 		# print(form_row(
+		# 		# 	color(pad_label("standards:", max_label_len), blue),
+		# 		# 	base_doc_url + strings.replace(strings.split(address, ".")[0], "_", "-"),
+		# 		# 	details_starting_index,
+		# 		# ))
+		# 	#}
+		# }
+		return(report)
+	}
+
+	if length(summary.violations) == 0 {
+		return generate_success_summary(summary)
+	} else {
+		return generate_failure_summary(summary)
+	}
+	#return report
+}

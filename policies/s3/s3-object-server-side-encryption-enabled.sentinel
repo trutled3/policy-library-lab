@@ -6,6 +6,7 @@ import "tfresources" as tf
 import "collection/maps" as maps
 import "collection" as collection
 import "report" as reporter
+import "tfconfig/v2" as config
 
 config_resources = tf.config(config.resources)
 s3_encryption_configs = config_resources.type("aws_s3_bucket_server_side_encryption_configuration").resources
